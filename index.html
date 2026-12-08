@@ -93,7 +93,7 @@ start.addEventListener('click',async()=>{
     }
     if(!engineLoaded){
       status.textContent='単一スレッド版の動画処理エンジンを読み込んでいます…';
-      const base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd';
+      const base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
       // Official single-thread loading pattern. Do not set classWorkerURL or workerURL.
       await ffmpeg.load({
         coreURL:await toBlobURL(`${base}/ffmpeg-core.js`,'text/javascript'),
