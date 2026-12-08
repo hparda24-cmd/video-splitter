@@ -98,7 +98,7 @@ start.addEventListener('click',async()=>{
       await ffmpeg.load({
         coreURL:await toBlobURL(`${base}/ffmpeg-core.js`,'text/javascript'),
         wasmURL:await toBlobURL(`${base}/ffmpeg-core.wasm`,'application/wasm'),
-        classWorkerURL: `${location.origin}/video-splitter/worker.js`
+        classWorkerURL: `${location.origin}${location.pathname.startsWith('/video-splitter/') ? '/video-splitter/worker.js' : '/worker.js'}`
       });
       engineLoaded=true;
     }
