@@ -77,7 +77,7 @@ start.addEventListener('click',async()=>{
   start.disabled=true;fileInput.disabled=true;progress.hidden=false;progress.value=0;
   results.replaceChildren();outPanel.hidden=true;
   try{
-    status.textContent='FFmpegライブラリを読み込んでいます…';
+    status.textContent='初回のみ：動画処理エンジンを読み込んでいます…';
     const [{FFmpeg},{toBlobURL}]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js'),
       import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js')
@@ -121,11 +121,22 @@ start.addEventListener('click',async()=>{
     for(let i=0;i<count;i++){
       const out=`part_${String(i+1).padStart(3,'0')}.mp4`;
       status.textContent=`分割中：${i+1}/${count} 本目`;
-      await ffmpeg.exec([
+      const commonArgs=[
         '-ss',String(i*segment),'-i',inputName,'-t',String(Math.min(segment,duration-i*segment)),
-        '-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf','18',
-        '-c:a','aac','-b:a','192k','-movflags','+faststart','-avoid_negative_ts','make_zero',out
-      ]);
+        '-map','0:v:0','-map','0:a?','-movflags','+faststart','-avoid_negative_ts','make_zero'
+      ];
+      // First try stream copy: no video/audio re-encoding, so this is much faster.
+      // If the input container/codec cannot be muxed into MP4, fall back to re-encoding.
+      let exitCode=await ffmpeg.exec([...commonArgs,'-c','copy',out]);
+      if(exitCode!==0){
+        try{await ffmpeg.deleteFile(out);}catch{}
+        status.textContent=`高速分割できない形式のため、互換モードで処理中：${i+1}/${count} 本目`;
+        exitCode=await ffmpeg.exec([
+          ...commonArgs,'-c:v','libx264','-preset','ultrafast','-crf','18',
+          '-c:a','aac','-b:a','192k',out
+        ]);
+        if(exitCode!==0)throw new Error('高速分割・互換モードの両方で処理できませんでした。');
+      }
       const data=await ffmpeg.readFile(out);
       const blob=new Blob([data.buffer],{type:'video/mp4'});
       const url=URL.createObjectURL(blob);
@@ -139,7 +150,7 @@ start.addEventListener('click',async()=>{
     }
     await ffmpeg.deleteFile(inputName);
     outPanel.hidden=false;
-    status.textContent=`完了：${count}本に分割しました。各リンクをタップして保存してください。`;
+    status.textContent=`完了：${count}本に分割しました。高速分割を優先し、対応できない場合のみ互換モードで再エンコードしています。各リンクをタップして保存してください。`;
   }catch(e){
     status.textContent=`処理できませんでした：${e?.message||e}`;
     engineLoaded=false;
