@@ -97,7 +97,8 @@ start.addEventListener('click',async()=>{
       // Official single-thread loading pattern. Do not set classWorkerURL or workerURL.
       await ffmpeg.load({
         coreURL:await toBlobURL(`${base}/ffmpeg-core.js`,'text/javascript'),
-        wasmURL:await toBlobURL(`${base}/ffmpeg-core.wasm`,'application/wasm')
+        wasmURL:await toBlobURL(`${base}/ffmpeg-core.wasm`,'application/wasm'),
+        classWorkerURL: `${location.origin}/video-splitter/worker.js`
       });
       engineLoaded=true;
     }
